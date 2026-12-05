@@ -37,7 +37,7 @@
                 @endif
             </aside>
             @if ($group)
-                <section class="admin-chat-room" aria-label="{{ $conversationName }} conversation" data-chat-room data-feed-url="{{ route($workspacePrefix.'.messages.feed', $group) }}" data-group-id="{{ $group->id }}" data-cursor="{{ $messages->last()?->id ?? 0 }}">
+                <section class="admin-chat-room" aria-label="{{ $conversationName }} conversation" data-chat-room data-feed-url="{{ route($workspacePrefix.'.messages.feed', $group) }}" data-read-url="{{ route($workspacePrefix.'.messages.read', $group) }}" data-group-id="{{ $group->id }}" data-cursor="{{ $messages->last()?->id ?? 0 }}">
                     <header class="admin-chat-room-header">
                         <div class="admin-chat-room-title"><span class="admin-chat-group-icon" aria-hidden="true">{{ $group->isDirect() ? Str::upper(Str::substr($conversationName, 0, 1)) : '#' }}</span><div><h2>{{ $conversationName }}</h2><span>{{ $group->isDirect() ? 'Private conversation · Just you and '.$conversationName : $group->members->count().' '.Str::plural('member', $group->members->count()).' · Group conversation' }}</span></div></div>
                         @if ($group->isDirect())<span class="admin-access-badge">Private Message</span>@elseif ($isAdministrator)<a class="admin-user-edit" href="{{ route('admin.messages.edit', $group) }}">Manage Members</a>@endif

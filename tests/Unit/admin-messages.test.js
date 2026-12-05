@@ -14,7 +14,7 @@ const element = (properties = {}) => ({
     ...properties,
 });
 
-const setup = (initial = [1]) => {
+const setup = (initial = [1], { readTracking = false } = {}) => {
     const message = (id, text = `Message ${id}`) => ({
         dataset: { chatMessage: String(id) }, querySelector: () => ({ textContent: text }),
     });
@@ -29,10 +29,10 @@ const setup = (initial = [1]) => {
     };
     const body = element({ value: 'Hello team' });
     const clientId = { value: 'original-request-id' };
-    const stream = { scrollTop: 0, scrollHeight: 1000, clientHeight: 400 };
+    const stream = element({ scrollTop: 0, scrollHeight: 1000, clientHeight: 400 });
     const form = element({
         action: 'https://avx.test/admin/messages/1/send',
-        elements: { namedItem: (name) => name === 'body' ? body : clientId },
+        elements: { namedItem: (name) => name === '_token' ? { value: 'test-csrf' } : name === 'body' ? body : clientId },
     });
     const send = element({ disabled: false });
     const error = element({ hidden: true });
@@ -50,6 +50,9 @@ const setup = (initial = [1]) => {
         dataset: { feedUrl: 'https://avx.test/admin/messages/1/feed', cursor: String(initial.at(-1) || 0), groupId: '1' },
         querySelector: (selector) => fields.get(selector),
     };
+    if (readTracking) {
+        room.dataset.readUrl = 'https://avx.test/admin/messages/1/read';
+    }
     const document = element({
         hidden: false,
         querySelector: (selector) => selector === '[data-chat-room]' ? room : preview,
@@ -66,9 +69,10 @@ const setup = (initial = [1]) => {
     const requests = [];
     let responder;
     let sequence = 0;
+    const notifications = [];
     runInNewContext(source, {
-        document, URL,
-        window: { fetch: true, location: { href: 'http://avx.test/admin/messages/1' } },
+        document, URL, Event: class { constructor(type) { this.type = type; } },
+        window: { fetch: true, location: { href: 'http://avx.test/admin/messages/1' }, dispatchEvent: (event) => notifications.push(event.type) },
         AbortSignal: { timeout: () => ({}) },
         FormData: class { constructor() { this.body = body.value; this.clientId = clientId.value; } },
         fetch: async (url, options) => {
@@ -79,7 +83,7 @@ const setup = (initial = [1]) => {
         clearTimeout: (id) => timers.delete(id),
     });
     return {
-        body, clientId, stream, log, error, status, send, older, empty, document, requests, timers,
+        body, clientId, stream, log, error, status, send, older, empty, document, requests, timers, notifications,
         respond: (data, code = 200) => { responder = async () => ({ ok: code < 400, status: code, json: async () => ({ next_client_id: 'new-server-id', ...data }) }); },
         fail: () => { responder = async () => { throw new TypeError('offline'); }; },
         submit: () => form.events.submit({ preventDefault() {} }),
@@ -191,4 +195,37 @@ test('hidden tabs stop polling and resume when visible', async () => {
     ui.document.hidden = false;
     ui.document.events.visibilitychange();
     assert.equal(ui.timers.size, 1);
+});
+
+test('new messages at the bottom of an open conversation are acknowledged with CSRF protection', async () => {
+    const ui = setup([1], { readTracking: true });
+    ui.respond({ html: html(2), last_id: 2, has_more: false });
+    await ui.poll();
+    assert.equal(ui.requests.length, 2);
+    assert.match(ui.requests[1].url, /\/read$/);
+    assert.equal(ui.requests[1].options.headers['X-CSRF-TOKEN'], 'test-csrf');
+    assert.equal(JSON.parse(ui.requests[1].options.body).through_id, 2);
+    assert.deepEqual(ui.notifications, ['workspace-notifications-read']);
+});
+
+test('unseen messages stay unread while reading earlier history and are acknowledged after scrolling down', async () => {
+    const ui = setup([1], { readTracking: true });
+    ui.stream.scrollTop = 100;
+    ui.respond({ html: html(2), last_id: 2, has_more: false });
+    await ui.poll();
+    assert.equal(ui.requests.length, 1);
+    ui.stream.scrollTop = 1000;
+    ui.respond({ read_through: 2 });
+    await ui.stream.events.scroll();
+    assert.equal(ui.requests.length, 2);
+    assert.deepEqual(ui.notifications, ['workspace-notifications-read']);
+});
+
+test('a conversation in an unfocused window does not mark incoming messages as read', async () => {
+    const ui = setup([1], { readTracking: true });
+    ui.document.hasFocus = () => false;
+    ui.respond({ html: html(2), last_id: 2, has_more: false });
+    await ui.poll();
+    assert.equal(ui.requests.length, 1);
+    assert.deepEqual(ui.notifications, []);
 });

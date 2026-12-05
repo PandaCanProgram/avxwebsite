@@ -13,6 +13,7 @@
                 <span><strong>AVX</strong><span>{{ $isAdministrator ? 'Administration' : 'Team Workspace' }}</span></span>
             </a>
             <div class="admin-header-actions">
+                <x-workspace-notifications />
                 <a class="admin-header-account" href="{{ route($workspacePrefix.'.settings') }}" aria-label="Account settings for {{ auth()->user()->name }}">
                     <span class="admin-avatar" aria-hidden="true">{{ Str::upper(Str::substr(auth()->user()->name, 0, 1)) }}</span>
                     <span><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->email }}</small></span>

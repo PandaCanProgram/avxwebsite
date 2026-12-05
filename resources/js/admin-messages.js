@@ -26,6 +26,8 @@ if (room && window.fetch) {
     let sending = false;
     let expired = false;
     let timer;
+    let readThrough = cursor;
+    let markingRead = false;
 
     const showError = (message) => {
         error.textContent = message;
@@ -83,6 +85,28 @@ if (room && window.fetch) {
         }
         return added;
     };
+    const acknowledgeMessages = async () => {
+        if (!room.dataset.readUrl || markingRead || expired || document.hidden || cursor <= readThrough
+            || (document.hasFocus && !document.hasFocus())
+            || stream.scrollHeight - stream.scrollTop - stream.clientHeight >= 100) {
+            return;
+        }
+        markingRead = true;
+        const throughId = cursor;
+        try {
+            await request(room.dataset.readUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': form.elements.namedItem('_token').value },
+                body: JSON.stringify({ through_id: throughId }),
+            });
+            readThrough = throughId;
+            window.dispatchEvent(new Event('workspace-notifications-read'));
+        } catch {
+            // The next visible refresh retries acknowledgement without interrupting chat.
+        } finally {
+            markingRead = false;
+        }
+    };
     const schedule = (delay = 4500) => {
         clearTimeout(timer);
         if (!expired && !document.hidden) {
@@ -101,6 +125,7 @@ if (room && window.fetch) {
             const data = await request(url);
             const added = insertMessages(data.html);
             cursor = Math.max(cursor, Number(data.last_id || 0));
+            await acknowledgeMessages();
             status.textContent = added ? `${added} new ${added === 1 ? 'message' : 'messages'}.` : 'Conversation is up to date.';
             if (data.has_more) {
                 delay = 100;
@@ -186,6 +211,9 @@ if (room && window.fetch) {
             schedule(100);
         }
     });
+    if (room.dataset.readUrl) {
+        stream.addEventListener('scroll', acknowledgeMessages, { passive: true });
+    }
     stream.scrollTop = stream.scrollHeight;
     schedule();
 }

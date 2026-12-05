@@ -11,6 +11,9 @@
         @fonts
         @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
             @vite(['resources/css/app.css', 'resources/js/admin.js'])
+            @auth
+                @vite('resources/js/admin-notifications.js')
+            @endauth
             @if (request()->routeIs('admin.messages.*', 'user.messages.*'))
                 @vite('resources/js/admin-messages.js')
             @endif

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveJobOrderRequest;
 use App\Models\JobOrder;
 use App\Models\User;
+use App\Models\WorkspaceNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,8 @@ class AdminJobOrderController extends Controller
     public function show(Request $request, JobOrder $jobOrder): View
     {
         abort_unless($jobOrder->assignees()->whereKey($request->user()->id)->exists(), 403);
+        WorkspaceNotification::where('user_id', $request->user()->id)->where('job_order_id', $jobOrder->id)
+            ->whereNull('read_at')->update(['read_at' => now()]);
 
         return view('user-job-order', ['jobOrder' => $jobOrder->load(['assignees', 'creator:id,name'])]);
     }
@@ -53,7 +56,8 @@ class AdminJobOrderController extends Controller
             $jobOrder = new JobOrder($request->safe()->only(['title', 'description', 'due_date']));
             $jobOrder->creator()->associate($request->user());
             $jobOrder->save();
-            $jobOrder->assignees()->sync($request->validated('assignees'));
+            $changes = $jobOrder->assignees()->sync($request->validated('assignees'));
+            WorkspaceNotification::notifyAssignments($jobOrder, $changes['attached']);
 
             return $jobOrder;
         });
@@ -79,7 +83,8 @@ class AdminJobOrderController extends Controller
     {
         DB::transaction(function () use ($request, $jobOrder): void {
             $jobOrder->fill($request->safe()->only(['title', 'description', 'due_date']))->save();
-            $jobOrder->assignees()->sync($request->validated('assignees'));
+            $changes = $jobOrder->assignees()->sync($request->validated('assignees'));
+            WorkspaceNotification::notifyAssignments($jobOrder, $changes['attached']);
         });
 
         return redirect()->route('admin.job-orders.index')->with('jobOrderStatus', $jobOrder->reference().' updated successfully.');

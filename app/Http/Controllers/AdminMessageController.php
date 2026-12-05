@@ -8,6 +8,7 @@ use App\Http\Requests\StoreGroupMessageRequest;
 use App\Models\GroupMessage;
 use App\Models\MessageGroup;
 use App\Models\User;
+use App\Models\WorkspaceNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -74,11 +75,13 @@ class AdminMessageController extends Controller
     public function show(Request $request, MessageGroup $group): View
     {
         abort_unless($group->canAccess($request->user()), 403);
+        $history = $this->history($group);
+        WorkspaceNotification::markMessagesViewed($request->user(), $group, $history['messages']->last()?->id ?? 0);
 
         return view('admin-messages', [
             'groups' => $this->groups($request->user()),
             'group' => $group->load(['members', 'recipient:id,name', 'creator:id,name']),
-            ...$this->history($group),
+            ...$history,
         ]);
     }
 
@@ -94,7 +97,9 @@ class AdminMessageController extends Controller
         DB::transaction(function () use ($request, $group): void {
             MessageGroup::whereKey($group->id)->lockForUpdate()->firstOrFail();
             $group->fill($request->safe()->only('name'))->save();
-            $group->members()->sync([...$request->validated('members'), $group->created_by]);
+            $changes = $group->members()->sync([...$request->validated('members'), $group->created_by]);
+            WorkspaceNotification::where('message_group_id', $group->id)->whereIn('user_id', $changes['detached'])
+                ->whereNull('read_at')->update(['read_at' => now()]);
         });
 
         return redirect()->route('admin.messages.show', $group)->with('messageStatus', 'Group updated. Conversation history has been kept.');
@@ -112,6 +117,7 @@ class AdminMessageController extends Controller
 
             if ($message->wasRecentlyCreated) {
                 $group->touch();
+                WorkspaceNotification::notifyMessage($message);
             }
 
             return $message->load('sender:id,name');

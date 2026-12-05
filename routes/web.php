@@ -12,6 +12,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TestimonialController;
+use App\Http\Controllers\WorkspaceNotificationController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,9 @@ Route::prefix('user')->name('user.')->group(function (): void {
     });
 
     Route::middleware(['auth', 'auth.session', 'team-member'])->group(function (): void {
+        Route::get('/notifications', [WorkspaceNotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/read-all', [WorkspaceNotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('/messages/{group}/read', [WorkspaceNotificationController::class, 'readMessages'])->name('messages.read');
         Route::get('/', AdminDashboardController::class)->name('dashboard');
         Route::post('/logout', [AdminSessionController::class, 'destroy'])->name('logout');
         Route::get('/job-orders', [AdminJobOrderController::class, 'index'])->name('job-orders.index');
@@ -50,6 +54,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     });
 
     Route::middleware(['auth', 'auth.session', 'admin'])->group(function (): void {
+        Route::get('/notifications', [WorkspaceNotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/read-all', [WorkspaceNotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('/messages/{group}/read', [WorkspaceNotificationController::class, 'readMessages'])->name('messages.read');
         Route::get('/', AdminDashboardController::class)->name('dashboard');
         Route::post('/logout', [AdminSessionController::class, 'destroy'])->name('logout');
         Route::resource('users', AdminUserController::class)->only(['index', 'create', 'store', 'edit', 'update']);
