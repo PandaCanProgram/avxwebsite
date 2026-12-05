@@ -18,7 +18,7 @@ class DocumentaryPageTest extends TestCase
         $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new DOMXPath($document);
         $choices = $xpath->query('//a[@data-documentary-choice]');
-        $this->assertCount(5, $choices);
+        $this->assertCount(4, $choices);
         foreach (config('documentaries.films') as $index => $film) {
             $choice = $choices->item($index);
             $this->assertSame($film['id'], $choice->getAttribute('data-film-id'));
@@ -123,6 +123,11 @@ class DocumentaryPageTest extends TestCase
     public function test_only_configured_existing_films_can_be_served(): void
     {
         $this->get(route('documentaries.video', 'unknown-film'))->assertNotFound();
+        foreach (['batch-1-day-2', 'batch-1-day-2-flight'] as $removedFilm) {
+            $this->get(route('documentaries.video', $removedFilm))->assertNotFound();
+            $this->assertFileDoesNotExist(public_path('documentary-'.$removedFilm.'.mp4'));
+            $this->assertFileDoesNotExist(public_path('documentary-'.$removedFilm.'.jpg'));
+        }
         $this->get('/documentaries/..%2F.env/video')->assertNotFound();
         config(['documentaries.films' => [['id' => 'missing-file']]]);
         $this->get(route('documentaries.video', 'missing-file'))->assertNotFound();

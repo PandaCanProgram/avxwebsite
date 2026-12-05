@@ -17,13 +17,6 @@ return [
             'duration' => '0:14',
         ],
         [
-            'id' => 'batch-1-day-2',
-            'batch' => 'Batch 1',
-            'title' => 'Day 2',
-            'description' => 'Continue the Batch 1 story with footage from the second day.',
-            'duration' => '0:40',
-        ],
-        [
             'id' => 'batch-2-day-1',
             'batch' => 'Batch 2',
             'title' => 'Day 1',
