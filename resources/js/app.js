@@ -11,6 +11,7 @@ import './investment';
 import './portfolio';
 import './page-transitions';
 import './drone-packages';
+import './documentaries';
 
 import.meta.glob(['../images/**/*.webp', '../images/portfolio-*.jpg'], { eager: true });
 

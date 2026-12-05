@@ -11,6 +11,7 @@
 @import './drone-packages.css';
 @import './alpha-registration.css';
 @import './admin.css';
+@import './documentaries.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -27,7 +28,7 @@
 .site-navigation { position: sticky; top: 0; z-index: 50; }
 .site-header { position: relative; z-index: 2; }
 
-@media (max-width: 1279px) {
+@media (max-width: 1535px) {
     .site-navigation { position: fixed; inset: var(--site-viewport-top, 0px) 0 auto; width: 100%; padding-top: env(safe-area-inset-top, 0px); background: #071321; view-transition-name: none; }
     .site-body { padding-top: var(--story-header-height, 80px); }
     :is(.story-page, .portfolio-page, .investment-page, .drone-packages-page) .site-header { background: #071321; backdrop-filter: none; }

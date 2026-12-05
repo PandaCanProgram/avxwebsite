@@ -8,6 +8,7 @@
         ['label' => 'Services', 'href' => route('home').'#services'],
         ['label' => 'Drone Packages', 'href' => route('drone-systems')],
         ['label' => 'Projects', 'href' => route('home').'#projects'],
+        ['label' => 'Documentaries', 'href' => route('documentaries')],
         ...(config('testimonials.enabled') ? [['label' => 'Testimonials', 'href' => route('home').'#testimonials']] : []),
         ['label' => 'FAQ', 'href' => route('home').'#faq'],
         ['label' => 'Contact', 'href' => route('home').'#contact'],

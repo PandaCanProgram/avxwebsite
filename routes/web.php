@@ -7,6 +7,7 @@ use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\AdminSettingsController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AlphaRegistrationController;
+use App\Http\Controllers\DocumentaryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\SeoController;
@@ -51,6 +52,8 @@ Route::post('/alpha-registration', AlphaRegistrationController::class)
     ->middleware('throttle:alpha-registrations')->name('alpha-registration.store');
 
 Route::view('/projects', 'projects')->name('projects');
+
+Route::get('/documentaries', [DocumentaryController::class, 'index'])->name('documentaries');
 
 Route::view('/investment', 'investment')->name('investment');
 

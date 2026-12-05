@@ -1,0 +1,84 @@
+.documentary-main { padding-block: 32px 56px; background: radial-gradient(ellipse at 80% 0, rgb(42 108 176 / 18%), transparent 45%), var(--portfolio-ink); }
+.documentary-main:focus { outline: none; }
+.documentary-page header [aria-current='page'] { color: var(--portfolio-accent); }
+.documentary-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 48px; padding-block: 44px 56px; border-bottom: 1px solid var(--portfolio-line); }
+.documentary-hero h1 { margin: 22px 0 0; font: 800 clamp(4rem, 8vw, 7.5rem)/0.94 var(--font-display); letter-spacing: -0.01em; text-transform: uppercase; }
+.documentary-hero h1 span { color: var(--portfolio-accent); }
+.documentary-intro { max-width: 520px; margin: 26px 0 0; color: var(--portfolio-muted); font-size: 16px; line-height: 1.85; }
+.documentary-watch-link { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 24px; color: var(--portfolio-accent); font-size: 14px; }
+.documentary-watch-link > span { margin-left: 16px; }
+.documentary-watch-link:hover { color: white; }
+.documentary-hero-note { min-width: 230px; padding: 24px 0 4px 32px; border-left: 1px solid var(--portfolio-line); }
+.documentary-series-label { color: var(--portfolio-muted); font: 600 12px/1.5 var(--font-display); letter-spacing: 0.2em; text-transform: uppercase; }
+.documentary-hero-note dl { display: flex; gap: 40px; margin: 24px 0; }
+.documentary-hero-note dl > div { display: flex; flex-direction: column-reverse; gap: 8px; }
+.documentary-hero-note dt { color: var(--portfolio-muted); font-size: 12px; }
+.documentary-hero-note dd { color: var(--portfolio-accent); font: 600 56px/1 var(--font-display); }
+.documentary-hero-note > p { color: var(--portfolio-muted); font: 600 22px/1.2 var(--font-display); }
+.documentary-page #documentary-player { scroll-margin-top: calc(var(--story-header-height, 80px) + 20px); }
+.documentary-section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 32px 0 20px; }
+.documentary-section-heading h2 { font: 700 26px/1.2 var(--font-display); text-transform: uppercase; }
+.documentary-section-heading > span { color: var(--portfolio-muted); font-size: 12px; }
+.documentary-cinema { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; border: 1px solid var(--portfolio-line); background: #091a2a; }
+.documentary-feature { min-width: 0; }
+.documentary-screen { position: relative; display: grid; place-items: center; height: clamp(430px, 66dvh, 680px); min-width: 0; overflow: hidden; background: radial-gradient(ellipse, #102c41, #030a10 75%); }
+.documentary-screen::after { position: absolute; inset: 0; border: 1px solid rgb(130 217 255 / 8%); pointer-events: none; content: ''; }
+.documentary-screen-label { position: absolute; z-index: 1; top: 20px; left: 20px; color: #a9bed0; font: 600 11px/1.4 var(--font-display); letter-spacing: 0.2em; text-transform: uppercase; pointer-events: none; }
+.documentary-screen video { display: block; width: 100%; height: 100%; max-width: 100%; min-height: 0; object-fit: contain; color-scheme: dark; background: transparent; }
+.documentary-film-info { padding: 26px 30px 28px; border-top: 1px solid var(--portfolio-line); }
+.documentary-film-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--portfolio-accent); font: 600 12px/1.4 var(--font-display); letter-spacing: 0.13em; text-transform: uppercase; }
+.documentary-film-meta > span:last-child { margin-left: auto; color: var(--portfolio-muted); }
+.documentary-film-info h3 { margin: 12px 0 10px; font: 700 36px/1.1 var(--font-display); text-transform: uppercase; }
+.documentary-film-info > p { margin: 0; color: var(--portfolio-muted); font-size: 14px; line-height: 1.7; }
+.documentary-film-info .documentary-player-status { margin-top: 16px; font-size: 12px; }
+.documentary-film-info .documentary-video-error { margin-top: 16px; color: #ffb4ac; font-size: 13px; }
+.documentary-video-error a { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.documentary-playlist { min-width: 0; border-left: 1px solid var(--portfolio-line); }
+.documentary-playlist-heading { display: flex; justify-content: space-between; gap: 12px; padding: 22px; border-bottom: 1px solid var(--portfolio-line); color: var(--portfolio-muted); font: 600 12px/1.5 var(--font-display); letter-spacing: 0.13em; text-transform: uppercase; }
+.documentary-playlist-heading > span:last-child { color: var(--portfolio-accent); }
+.documentary-batch { padding: 20px 14px 0; }
+.documentary-batch > h3 { margin: 0 8px 12px; color: var(--portfolio-muted); font: 600 12px/1.5 var(--font-display); letter-spacing: 0.2em; text-transform: uppercase; }
+.documentary-batch ol { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.documentary-film-choice { display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 114px; padding: 10px; border: 1px solid transparent; color: var(--portfolio-text); }
+.documentary-film-choice:hover { border-color: var(--portfolio-line); background: rgb(130 217 255 / 3%); }
+.documentary-film-choice[aria-current='true'] { border-color: #6cb9dd; background: rgb(130 217 255 / 8%); }
+.documentary-choice-poster { position: relative; display: grid; flex-shrink: 0; width: 56px; height: 86px; place-items: center; overflow: hidden; background: #030a10; }
+.documentary-choice-poster img { position: absolute; width: 100%; height: 100%; object-fit: contain; opacity: 0.65; }
+.documentary-choice-poster > svg { position: relative; z-index: 1; filter: drop-shadow(0 1px 4px #000); }
+.documentary-choice-copy { display: grid; gap: 4px; min-width: 0; }
+.documentary-choice-copy strong { overflow-wrap: anywhere; font: 600 22px/1.2 var(--font-display); }
+.documentary-choice-copy > span { color: var(--portfolio-muted); font-size: 12px; }
+.documentary-choice-copy small { color: var(--portfolio-accent); font-size: 11px; }
+.documentary-choice-arrow { margin-left: auto; color: var(--portfolio-muted); }
+.documentary-playlist-note { margin: 24px 22px; color: var(--portfolio-muted); font-size: 12px; line-height: 1.7; }
+.documentary-empty { padding: 60px 0; text-align: center; }
+.documentary-empty h2 { font: 700 36px/1.2 var(--font-display); }
+.documentary-empty p { margin-top: 16px; color: var(--portfolio-muted); }
+.documentary-page [hidden] { display: none; }
+@media (max-width: 1000px) {
+    .documentary-cinema { grid-template-columns: minmax(0, 1fr) 290px; }
+    .documentary-playlist-heading { padding: 18px 16px; }
+    .documentary-film-choice { gap: 10px; }
+    .documentary-screen-label { display: none; }
+}
+@media (max-width: 760px) {
+    .documentary-main { padding-top: 20px; }
+    .documentary-hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 28px 32px; }
+    .documentary-hero h1 { font-size: clamp(3.5rem, 15vw, 5rem); }
+    .documentary-hero-note { display: flex; align-items: center; flex-wrap: wrap; gap: 20px 28px; min-width: 0; padding: 20px 0 0; border-top: 1px solid var(--portfolio-line); border-left: 0; }
+    .documentary-hero-note dl { gap: 28px; margin: 0; }
+    .documentary-hero-note dd { font-size: 36px; }
+    .documentary-hero-note dt { font-size: 11px; }
+    .documentary-hero-note > p { margin-left: auto; font-size: 18px; }
+    .documentary-series-label { flex-basis: 100%; }
+    .documentary-cinema { grid-template-columns: minmax(0, 1fr); }
+    .documentary-screen { height: min(75dvh, 640px); min-height: 300px; }
+    .documentary-playlist { border-top: 1px solid var(--portfolio-line); border-left: 0; }
+    .documentary-film-info { padding: 22px 20px; }
+    .documentary-film-info h3 { font-size: 30px; }
+    .documentary-batch ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+    .documentary-batch ol { grid-template-columns: minmax(0, 1fr); }
+    .documentary-film-meta > span:last-child { margin-left: 0; }
+}

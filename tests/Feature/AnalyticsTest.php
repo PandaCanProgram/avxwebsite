@@ -11,6 +11,7 @@ class AnalyticsTest extends TestCase
     #[TestWith(['/projects'])]
     #[TestWith(['/investment'])]
     #[TestWith(['/drone-platforms'])]
+    #[TestWith(['/documentaries'])]
     public function test_production_pages_include_the_configured_google_tag_once(string $path): void
     {
         $this->app->instance('env', 'production');
