@@ -39,7 +39,7 @@
                     @csrf
                     <div class="admin-field">
                         <label for="admin-email">Email Address</label>
-                        <input id="admin-email" name="email" type="email" value="{{ is_string($loginEmail) ? $loginEmail : '' }}" placeholder="{{ $userSignIn ? 'Your work email' : 'admin@avxengineering.com' }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required autofocus @error('email') aria-invalid="true" aria-describedby="admin-email-error" @enderror>
+                        <input id="admin-email" name="email" type="email" value="{{ is_string($loginEmail) ? $loginEmail : '' }}" placeholder="juan@gmail.com" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required autofocus @error('email') aria-invalid="true" aria-describedby="admin-email-error" @enderror>
                         @error('email')
                             <p id="admin-email-error" class="admin-field-error" role="alert">{{ $message }}</p>
                         @enderror
