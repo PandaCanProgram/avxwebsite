@@ -18,6 +18,30 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 
+Route::prefix('user')->name('user.')->group(function (): void {
+    Route::middleware('guest')->group(function (): void {
+        Route::get('/login', [AdminSessionController::class, 'create'])->name('login');
+        Route::post('/login', [AdminSessionController::class, 'storeUser'])
+            ->middleware('throttle:20,1')->name('login.store');
+    });
+
+    Route::middleware(['auth', 'auth.session', 'team-member'])->group(function (): void {
+        Route::get('/', AdminDashboardController::class)->name('dashboard');
+        Route::post('/logout', [AdminSessionController::class, 'destroy'])->name('logout');
+        Route::get('/job-orders', [AdminJobOrderController::class, 'index'])->name('job-orders.index');
+        Route::get('/job-orders/{jobOrder}', [AdminJobOrderController::class, 'show'])->name('job-orders.show');
+        Route::get('/messages', [AdminMessageController::class, 'index'])->name('messages.index');
+        Route::get('/messages/{group}', [AdminMessageController::class, 'show'])->name('messages.show');
+        Route::get('/messages/{group}/feed', [AdminMessageController::class, 'feed'])->name('messages.feed');
+        Route::post('/messages/{group}/send', [AdminMessageController::class, 'send'])
+            ->middleware('throttle:60,1')->name('messages.send');
+        Route::get('/settings', [AdminSettingsController::class, 'edit'])->name('settings');
+        Route::patch('/settings/password', [AdminSettingsController::class, 'updatePassword'])
+            ->middleware('throttle:10,1')->name('settings.password');
+        Route::patch('/settings/appearance', [AdminSettingsController::class, 'updateAppearance'])->name('settings.appearance');
+    });
+});
+
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware('guest')->group(function (): void {
         Route::get('/login', [AdminSessionController::class, 'create'])->name('login');
@@ -54,6 +78,8 @@ Route::post('/alpha-registration', AlphaRegistrationController::class)
 Route::view('/projects', 'projects')->name('projects');
 
 Route::get('/documentaries', [DocumentaryController::class, 'index'])->name('documentaries');
+Route::get('/documentaries/{film}/video', [DocumentaryController::class, 'video'])
+    ->where('film', '[a-z0-9-]+')->name('documentaries.video');
 
 Route::view('/investment', 'investment')->name('investment');
 

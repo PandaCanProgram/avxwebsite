@@ -6,12 +6,12 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex, nofollow">
-        <title>{{ $title }} | AVX Administration</title>
+        <title>{{ $title }} | {{ request()->is('user', 'user/*') ? 'AVX Team Workspace' : 'AVX Administration' }}</title>
         <link rel="icon" type="image/png" href="{{ asset('avx-logo.png') }}">
         @fonts
         @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
             @vite(['resources/css/app.css', 'resources/js/admin.js'])
-            @if (request()->routeIs('admin.messages.*'))
+            @if (request()->routeIs('admin.messages.*', 'user.messages.*'))
                 @vite('resources/js/admin-messages.js')
             @endif
         @endif

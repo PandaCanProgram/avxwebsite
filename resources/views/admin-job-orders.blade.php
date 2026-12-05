@@ -1,8 +1,12 @@
+@php($isAdministrator = auth()->user()->is_admin)
+
 <x-admin-shell title="Job Orders">
     <main id="main-content" class="admin-dashboard">
         <div class="admin-users-heading">
-            <div><p class="admin-eyebrow">Team Assignments</p><h1>Job Orders</h1><p class="admin-dashboard-intro">Create work orders and assign the right people to handle them.</p></div>
+            <div><p class="admin-eyebrow">Team Assignments</p><h1>{{ $isAdministrator ? 'Job Orders' : 'My Job Orders' }}</h1><p class="admin-dashboard-intro">{{ $isAdministrator ? 'Create work orders and assign the right people to handle them.' : 'View the work assigned to you by your administrator.' }}</p></div>
+            @if ($isAdministrator)
             <a href="{{ route('admin.job-orders.create') }}" class="admin-button admin-add-user"><span aria-hidden="true">+</span> Create Job Order</a>
+            @endif
         </div>
         @if (session('jobOrderStatus'))
             <p class="admin-notice" role="status">{{ session('jobOrderStatus') }}</p>
@@ -13,8 +17,10 @@
             @if ($jobOrders->isEmpty())
                 <div class="admin-users-empty">
                     <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 9h6m-6 4h6m-6 4h4"/></svg>
-                    <h3>No Job Orders Yet</h3><p>Create your first job order and choose the team members who will handle it.</p>
+                    <h3>No Job Orders Yet</h3><p>{{ $isAdministrator ? 'Create your first job order and choose the team members who will handle it.' : 'Job orders will appear here when your administrator assigns work to you.' }}</p>
+                    @if ($isAdministrator)
                     <a href="{{ route('admin.job-orders.create') }}" class="admin-text-link">Create a Job Order <span aria-hidden="true">&rarr;</span></a>
+                    @endif
                 </div>
             @else
                 <table class="admin-users-table admin-jobs-table" role="table">
@@ -26,7 +32,7 @@
                                 <td data-label="Job Order" role="cell"><div class="admin-job-title"><span>{{ $jobOrder->reference() }}</span><strong>{{ $jobOrder->title }}</strong><p>{{ Str::limit($jobOrder->description, 100) }}</p></div></td>
                                 <td data-label="Assigned To" role="cell"><div class="admin-job-assignee-list">@foreach ($jobOrder->assignees as $assignee)<span class="admin-position-badge">{{ $assignee->name }}@if ($assignee->position)<small>{{ $assignee->position }}</small>@endif</span>@endforeach</div></td>
                                 <td data-label="Due Date" role="cell">{{ $jobOrder->due_date?->format('M j, Y') ?? 'No due date' }}</td>
-                                <td data-label="Actions" role="cell"><a class="admin-user-edit" href="{{ route('admin.job-orders.edit', $jobOrder) }}" aria-label="Edit {{ $jobOrder->reference() }}">Edit <span aria-hidden="true">&rarr;</span></a></td>
+                                <td data-label="Actions" role="cell"><a class="admin-user-edit" href="{{ route($isAdministrator ? 'admin.job-orders.edit' : 'user.job-orders.show', $jobOrder) }}" aria-label="{{ $isAdministrator ? 'Edit' : 'View' }} {{ $jobOrder->reference() }}">{{ $isAdministrator ? 'Edit' : 'View' }} <span aria-hidden="true">&rarr;</span></a></td>
                             </tr>
                         @endforeach
                     </tbody>

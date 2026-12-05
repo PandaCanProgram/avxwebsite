@@ -73,11 +73,11 @@ class AdminMessageController extends Controller
 
     public function show(Request $request, MessageGroup $group): View
     {
-        abort_unless($group->isOwnedBy($request->user()), 403);
+        abort_unless($group->canAccess($request->user()), 403);
 
         return view('admin-messages', [
             'groups' => $this->groups($request->user()),
-            'group' => $group->load(['members', 'recipient:id,name']),
+            'group' => $group->load(['members', 'recipient:id,name', 'creator:id,name']),
             ...$this->history($group),
         ]);
     }
@@ -92,6 +92,7 @@ class AdminMessageController extends Controller
     public function update(SaveMessageGroupRequest $request, MessageGroup $group): RedirectResponse
     {
         DB::transaction(function () use ($request, $group): void {
+            MessageGroup::whereKey($group->id)->lockForUpdate()->firstOrFail();
             $group->fill($request->safe()->only('name'))->save();
             $group->members()->sync([...$request->validated('members'), $group->created_by]);
         });
@@ -103,6 +104,7 @@ class AdminMessageController extends Controller
     {
         $message = DB::transaction(function () use ($request, $group): GroupMessage {
             MessageGroup::whereKey($group->id)->lockForUpdate()->firstOrFail();
+            abort_unless($group->canAccess($request->user()), 403);
             $message = $group->messages()->firstOrCreate([
                 'user_id' => $request->user()->id,
                 'client_id' => $request->validated('client_id'),
@@ -124,12 +126,12 @@ class AdminMessageController extends Controller
             ]);
         }
 
-        return redirect()->route('admin.messages.show', $group);
+        return redirect()->route($request->user()->is_admin ? 'admin.messages.show' : 'user.messages.show', $group);
     }
 
     public function feed(Request $request, MessageGroup $group): JsonResponse
     {
-        abort_unless($group->isOwnedBy($request->user()), 403);
+        abort_unless($group->canAccess($request->user()), 403);
         $request->validate([
             'after' => ['sometimes', 'integer', 'min:0', 'prohibits:before'],
             'before' => ['sometimes', 'integer', 'min:1', 'prohibits:after'],
@@ -156,8 +158,11 @@ class AdminMessageController extends Controller
     /** @return LengthAwarePaginator<int, MessageGroup> */
     private function groups(User $user): LengthAwarePaginator
     {
-        return MessageGroup::where('created_by', $user->id)->withCount('members')
-            ->with(['latestMessage.sender:id,name', 'recipient:id,name'])->orderByDesc('updated_at')->orderByDesc('id')->paginate(20);
+        return MessageGroup::query()
+            ->when($user->is_admin, fn (Builder $query): Builder => $query->where('created_by', $user->id),
+                fn (Builder $query): Builder => $query->whereHas('members', fn (Builder $query): Builder => $query->whereKey($user->id)))
+            ->withCount('members')->with(['latestMessage.sender:id,name', 'recipient:id,name', 'creator:id,name'])
+            ->orderByDesc('updated_at')->orderByDesc('id')->paginate(20);
     }
 
     /** @return Collection<int, User> */

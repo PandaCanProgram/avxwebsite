@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use DOMDocument;
 use DOMXPath;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class DocumentaryPageTest extends TestCase
@@ -22,7 +23,7 @@ class DocumentaryPageTest extends TestCase
             $choice = $choices->item($index);
             $this->assertSame($film['id'], $choice->getAttribute('data-film-id'));
             $this->assertSame($film['batch'], $choice->getAttribute('data-film-batch'));
-            $this->assertSame(asset('documentary-'.$film['id'].'.mp4'), $choice->getAttribute('href'));
+            $this->assertSame(route('documentaries.video', $film['id']), $choice->getAttribute('href'));
             $this->assertFileExists(public_path('documentary-'.$film['id'].'.mp4'));
             $poster = getimagesize(public_path('documentary-'.$film['id'].'.jpg'));
             $this->assertSame(IMAGETYPE_JPEG, $poster[2]);
@@ -79,5 +80,51 @@ class DocumentaryPageTest extends TestCase
         config(['documentaries.films' => $films]);
         $this->get(route('documentaries'))->assertOk()->assertSee($films[0]['title'])
             ->assertDontSee($films[0]['title'], false);
+    }
+
+    #[TestWith(['bytes=0-31', 0, 31])]
+    #[TestWith(['bytes=1000-1063', 1000, 1063])]
+    #[TestWith(['bytes=-32', -32, -1])]
+    public function test_video_playback_returns_the_requested_bytes_for_seeking(string $range, int $start, int $end): void
+    {
+        $path = public_path('documentary-batch-1-calibration.mp4');
+        $size = filesize($path);
+        $start = $start < 0 ? $size + $start : $start;
+        $end = $end < 0 ? $size + $end : $end;
+        $response = $this->withHeaders(['Range' => $range])->get(route('documentaries.video', 'batch-1-calibration'))
+            ->assertStatus(206)->assertHeader('Accept-Ranges', 'bytes')
+            ->assertHeader('Content-Type', 'video/mp4')->assertHeader('Content-Range', "bytes {$start}-{$end}/{$size}")
+            ->assertHeader('Content-Length', (string) ($end - $start + 1));
+
+        ob_start();
+        $response->baseResponse->sendContent();
+        $content = ob_get_clean();
+        $this->assertSame(file_get_contents($path, false, null, $start, $end - $start + 1), $content);
+    }
+
+    public function test_open_ended_ranges_support_playing_from_a_later_position(): void
+    {
+        $size = filesize(public_path('documentary-batch-1-calibration.mp4'));
+        $start = $size - 128;
+        $this->withHeaders(['Range' => 'bytes='.$start.'-'])->get(route('documentaries.video', 'batch-1-calibration'))
+            ->assertStatus(206)->assertHeader('Content-Length', '128')
+            ->assertHeader('Content-Range', 'bytes '.$start.'-'.($size - 1).'/'.$size);
+    }
+
+    public function test_invalid_ranges_are_rejected_and_head_advertises_seeking(): void
+    {
+        $size = filesize(public_path('documentary-batch-1-calibration.mp4'));
+        $this->withHeaders(['Range' => 'bytes='.$size.'-'])->get(route('documentaries.video', 'batch-1-calibration'))
+            ->assertStatus(416)->assertHeader('Content-Range', 'bytes */'.$size);
+        $this->withHeaders(['Range' => ''])->head(route('documentaries.video', 'batch-1-calibration'))
+            ->assertOk()->assertHeader('Accept-Ranges', 'bytes')->assertHeader('Content-Length', (string) $size);
+    }
+
+    public function test_only_configured_existing_films_can_be_served(): void
+    {
+        $this->get(route('documentaries.video', 'unknown-film'))->assertNotFound();
+        $this->get('/documentaries/..%2F.env/video')->assertNotFound();
+        config(['documentaries.films' => [['id' => 'missing-file']]]);
+        $this->get(route('documentaries.video', 'missing-file'))->assertNotFound();
     }
 }

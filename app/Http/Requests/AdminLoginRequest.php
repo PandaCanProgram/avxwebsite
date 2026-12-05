@@ -40,26 +40,31 @@ class AdminLoginRequest extends FormRequest
 
     public function authenticate(): void
     {
-        $throttleKey = 'admin-login:'.hash('sha256', $this->string('email')->toString().'|'.$this->ip());
+        $throttleKey = ($this->isAdministratorLogin() ? 'admin-login:' : 'user-login:').hash('sha256', $this->string('email')->toString().'|'.$this->ip());
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             throw ValidationException::withMessages([
                 'email' => 'Too many sign-in attempts. Please try again in '.RateLimiter::availableIn($throttleKey).' seconds.',
-            ]);
+            ])->redirectTo($this->getRedirectUrl());
         }
 
         if (! Auth::guard('web')->attempt([
             'email' => $this->string('email')->toString(),
             'password' => $this->string('password')->toString(),
-            'is_admin' => true,
+            'is_admin' => $this->isAdministratorLogin(),
         ])) {
             RateLimiter::hit($throttleKey, 60);
 
             throw ValidationException::withMessages([
                 'email' => 'The email or password is incorrect.',
-            ]);
+            ])->redirectTo($this->getRedirectUrl());
         }
 
         RateLimiter::clear($throttleKey);
+    }
+
+    protected function isAdministratorLogin(): bool
+    {
+        return true;
     }
 }

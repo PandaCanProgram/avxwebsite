@@ -33,28 +33,21 @@ class AdminDashboardController extends Controller
 
         $gridStart = $month->startOfWeek(CarbonInterface::SUNDAY);
         $gridEnd = $month->endOfMonth()->endOfWeek(CarbonInterface::SATURDAY)->startOfDay();
-        $orders = JobOrder::with('assignees:id,name,position')->where(function (Builder $query) use ($gridStart, $gridEnd): void {
-            $query->where(function (Builder $query) use ($gridStart, $gridEnd): void {
-                $query->where('created_at', '>=', $gridStart->utc()->format('Y-m-d H:i:s'))
-                    ->where('created_at', '<', $gridEnd->addDay()->utc()->format('Y-m-d H:i:s'));
-            })->orWhereBetween('due_date', [$gridStart->toDateString(), $gridEnd->toDateString()]);
-        })->orderBy('title')->orderBy('id')->get();
+        $orders = JobOrder::with('assignees:id,name,position')
+            ->when(! $request->user()->is_admin, fn (Builder $query): Builder => $query
+                ->whereHas('assignees', fn (Builder $query): Builder => $query->whereKey($request->user()->id)))
+            ->where('due_date', '>=', $gridStart->toDateString())
+            ->where('due_date', '<', $gridEnd->addDay()->toDateString())
+            ->orderBy('title')->orderBy('id')->get();
 
-        /** @var array<string, list<array{kind: string, job: JobOrder}>> $events */
+        /** @var array<string, list<array{job: JobOrder}>> $events */
         $events = [];
-        $totals = ['start' => 0, 'due' => 0];
+        $totals = ['due' => 0];
         foreach ($orders as $order) {
-            $dates = ['start' => $order->created_at->copy()->timezone('Asia/Manila')->toDateString()];
-            if ($order->due_date) {
-                $dates['due'] = $order->due_date->toDateString();
-            }
-            foreach ($dates as $kind => $date) {
-                if ($date >= $gridStart->toDateString() && $date <= $gridEnd->toDateString()) {
-                    $events[$date][] = ['kind' => $kind, 'job' => $order];
-                    if (str_starts_with($date, $month->format('Y-m'))) {
-                        $totals[$kind]++;
-                    }
-                }
+            $date = $order->due_date->toDateString();
+            $events[$date][] = ['job' => $order];
+            if (str_starts_with($date, $month->format('Y-m'))) {
+                $totals['due']++;
             }
         }
 
@@ -63,8 +56,7 @@ class AdminDashboardController extends Controller
             $dayEvents = $events[$day->toDateString()] ?? [];
             $days[] = [
                 'date' => $day,
-                'starts' => count(array_filter($dayEvents, fn (array $event): bool => $event['kind'] === 'start')),
-                'due' => count(array_filter($dayEvents, fn (array $event): bool => $event['kind'] === 'due')),
+                'due' => count($dayEvents),
             ];
         }
 

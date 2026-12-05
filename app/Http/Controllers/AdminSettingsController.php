@@ -25,14 +25,14 @@ class AdminSettingsController extends Controller
         ])->save();
         $request->session()->regenerate(true);
 
-        return redirect()->to(route('admin.settings').'#password')->with('passwordUpdated', 'Your password has been updated.');
+        return redirect()->to(route($request->user()->is_admin ? 'admin.settings' : 'user.settings').'#password')->with('passwordUpdated', 'Your password has been updated.');
     }
 
     public function updateAppearance(UpdateAdminAppearanceRequest $request): RedirectResponse
     {
         $request->user()->forceFill(['admin_theme' => $request->validated('theme')])->save();
 
-        return redirect()->to(route('admin.settings').'#appearance')->with('appearanceUpdated', 'Your appearance preference has been saved.');
+        return redirect()->to(route($request->user()->is_admin ? 'admin.settings' : 'user.settings').'#appearance')->with('appearanceUpdated', 'Your appearance preference has been saved.');
     }
 
     public function updateMaintenance(UpdateWebsiteMaintenanceRequest $request, MaintenanceMode $maintenanceMode): RedirectResponse

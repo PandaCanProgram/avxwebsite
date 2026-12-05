@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveJobOrderRequest;
 use App\Models\JobOrder;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -14,11 +16,21 @@ class AdminJobOrderController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         return view('admin-job-orders', [
-            'jobOrders' => JobOrder::with('assignees')->latest('id')->paginate(15),
+            'jobOrders' => JobOrder::with('assignees')
+                ->when(! $request->user()->is_admin, fn (Builder $query): Builder => $query
+                    ->whereHas('assignees', fn (Builder $query): Builder => $query->whereKey($request->user()->id)))
+                ->latest('id')->paginate(15),
         ]);
+    }
+
+    public function show(Request $request, JobOrder $jobOrder): View
+    {
+        abort_unless($jobOrder->assignees()->whereKey($request->user()->id)->exists(), 403);
+
+        return view('user-job-order', ['jobOrder' => $jobOrder->load(['assignees', 'creator:id,name'])]);
     }
 
     /**

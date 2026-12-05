@@ -14,7 +14,7 @@ class StoreGroupMessageRequest extends FormRequest
     {
         $group = $this->route('group');
 
-        return $this->user() && $group instanceof MessageGroup && $group->isOwnedBy($this->user());
+        return $this->user() && $group instanceof MessageGroup && $group->canAccess($this->user());
     }
 
     /** @return array<string, ValidationRule|array<mixed>|string> */
@@ -30,6 +30,6 @@ class StoreGroupMessageRequest extends FormRequest
 
     protected function getRedirectUrl(): string
     {
-        return route('admin.messages.show', $this->route('group'));
+        return route($this->user()->is_admin ? 'admin.messages.show' : 'user.messages.show', $this->route('group'));
     }
 }

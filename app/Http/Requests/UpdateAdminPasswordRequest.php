@@ -26,12 +26,12 @@ class UpdateAdminPasswordRequest extends FormRequest
     {
         return [
             'current_password' => ['required', 'string', 'current_password:web'],
-            'password' => ['required', 'string', 'min:12', 'max:72', 'confirmed', 'different:current_password'],
+            'password' => ['required', 'string', 'min:'.($this->user()->is_admin ? '12' : '8'), 'max:72', 'confirmed', 'different:current_password'],
         ];
     }
 
     protected function getRedirectUrl(): string
     {
-        return route('admin.settings').'#password';
+        return route($this->user()->is_admin ? 'admin.settings' : 'user.settings').'#password';
     }
 }

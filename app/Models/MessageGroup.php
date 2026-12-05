@@ -34,9 +34,18 @@ class MessageGroup extends Model
         return $this->direct_user_id !== null;
     }
 
-    public function displayName(): string
+    public function displayName(?User $viewer = null): string
     {
+        if ($this->isDirect() && $viewer && $viewer->id === $this->direct_user_id) {
+            return $this->creator?->name ?? 'Administrator';
+        }
+
         return $this->isDirect() ? ($this->recipient?->name ?? 'Team Member') : $this->name;
+    }
+
+    public function canAccess(User $user): bool
+    {
+        return $this->isOwnedBy($user) || (! $user->is_admin && $this->members()->whereKey($user->id)->exists());
     }
 
     /** @return BelongsToMany<User, $this> */

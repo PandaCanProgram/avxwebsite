@@ -213,6 +213,16 @@ test('matching eight-character passwords are allowed to submit', () => {
     assert.equal(ui.errors.password_confirmation.hidden, true);
 });
 
+test('revealing passwords does not change whitespace handling or confirmation validation', () => {
+    const ui = setupUserForm({ password: ' abcd12 ', password_confirmation: ' abcd12 ' });
+    ui.fields.password.type = 'text';
+    ui.fields.password_confirmation.type = 'text';
+    assert.equal(ui.submit(), false);
+    ui.fields.password_confirmation.value = 'abcd12';
+    assert.equal(ui.submit(), true);
+    assert.equal(ui.errors.password_confirmation.textContent, 'Passwords do not match.');
+});
+
 test('confirmation mismatch appears under the confirmation field', () => {
     const ui = setupUserForm({ password_confirmation: 'Different123' });
     assert.equal(ui.submit(), true);
@@ -251,4 +261,68 @@ test('required fields and invalid emails still block submission without native p
     ui.fields.position.events.change();
     assert.equal(ui.errors.position.hidden, true);
     assert.equal(ui.fields.position.getAttribute('aria-describedby'), 'user-position-help');
+});
+
+const setupPasswordToggles = () => {
+    const windowEvents = {};
+    const formEvents = [];
+    const inputs = ['password', 'password_confirmation'].map((name) => ({
+        name, type: 'password', value: 'EnteredValue123',
+        form: { addEventListener: (event, callback) => { formEvents.push({ event, callback }); } },
+    }));
+    const toggles = inputs.map((input, index) => ({
+        attributes: { 'aria-controls': `password-${index}`, 'aria-pressed': 'false', 'aria-label': 'Show password' },
+        dataset: { passwordLabel: index === 0 ? 'password' : 'password confirmation' },
+        hidden: true, events: {},
+        getAttribute(name) { return this.attributes[name]; },
+        setAttribute(name, value) { this.attributes[name] = value; },
+        addEventListener(name, callback) { this.events[name] = callback; },
+    }));
+    runInNewContext(source, {
+        document: {
+            querySelector: () => null,
+            querySelectorAll: (selector) => selector === '[data-admin-password-toggle]' ? toggles : [],
+            getElementById: (id) => inputs[Number(id.slice(-1))],
+        },
+        window: { addEventListener: (name, callback) => { (windowEvents[name] ??= []).push(callback); } },
+    });
+    return { inputs, toggles, windowEvents, formEvents };
+};
+
+test('eye buttons reveal and conceal only their own password field', () => {
+    const ui = setupPasswordToggles();
+    assert.equal(ui.toggles[0].hidden, false);
+    ui.toggles[0].events.click();
+    assert.equal(ui.inputs[0].type, 'text');
+    assert.equal(ui.inputs[1].type, 'password');
+    assert.equal(ui.toggles[0].attributes['aria-pressed'], 'true');
+    assert.equal(ui.toggles[0].attributes['aria-label'], 'Hide password');
+    ui.toggles[0].events.click();
+    assert.equal(ui.inputs[0].type, 'password');
+    assert.equal(ui.toggles[0].attributes['aria-pressed'], 'false');
+    assert.equal(ui.toggles[0].attributes['aria-label'], 'Show password');
+});
+
+test('showing confirmation preserves the entered password value and submission name', () => {
+    const ui = setupPasswordToggles();
+    ui.toggles[1].events.click();
+    assert.equal(ui.inputs[1].type, 'text');
+    assert.equal(ui.inputs[1].value, 'EnteredValue123');
+    assert.equal(ui.inputs[1].name, 'password_confirmation');
+    assert.equal(ui.toggles[1].attributes['aria-label'], 'Hide password confirmation');
+});
+
+test('leaving the page conceals any revealed passwords', () => {
+    const ui = setupPasswordToggles();
+    ui.toggles.forEach((toggle) => toggle.events.click());
+    ui.windowEvents.pagehide.forEach((callback) => callback());
+    assert.equal(ui.inputs.every((input) => input.type === 'password'), true);
+    assert.equal(ui.toggles.every((toggle) => toggle.attributes['aria-pressed'] === 'false'), true);
+});
+
+test('resetting a form conceals revealed passwords', () => {
+    const ui = setupPasswordToggles();
+    ui.toggles.forEach((toggle) => toggle.events.click());
+    ui.formEvents.filter(({ event }) => event === 'reset').forEach(({ callback }) => callback());
+    assert.equal(ui.inputs.every((input) => input.type === 'password'), true);
 });

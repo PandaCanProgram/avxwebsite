@@ -59,12 +59,18 @@
                 <div class="admin-user-form-grid">
                     <div class="admin-field">
                         <label for="user-password">{{ $editing ? 'New Password' : 'Password' }}</label>
-                        <input id="user-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" @required(! $editing) @error('password', 'userDetails') aria-invalid="true" aria-describedby="user-password-error" @enderror>
+                        <div class="admin-password-input">
+                            <input id="user-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" @required(! $editing) @error('password', 'userDetails') aria-invalid="true" aria-describedby="user-password-error" @enderror>
+                            <x-admin-password-toggle target="user-password" label="password" />
+                        </div>
                         <p id="user-password-error" class="admin-field-error" data-admin-field-error="password" role="alert" @if (! $errors->userDetails->has('password')) hidden @endif>{{ $errors->userDetails->first('password') }}</p>
                     </div>
                     <div class="admin-field">
                         <label for="user-password-confirmation">Confirm Password</label>
-                        <input id="user-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="72" @required(! $editing) @error('password_confirmation', 'userDetails') aria-invalid="true" aria-describedby="user-password-confirmation-error" @enderror>
+                        <div class="admin-password-input">
+                            <input id="user-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="72" @required(! $editing) @error('password_confirmation', 'userDetails') aria-invalid="true" aria-describedby="user-password-confirmation-error" @enderror>
+                            <x-admin-password-toggle target="user-password-confirmation" label="password confirmation" />
+                        </div>
                         <p id="user-password-confirmation-error" class="admin-field-error" data-admin-field-error="password_confirmation" role="alert" @if (! $errors->userDetails->has('password_confirmation')) hidden @endif>{{ $errors->userDetails->first('password_confirmation') }}</p>
                     </div>
                 </div>

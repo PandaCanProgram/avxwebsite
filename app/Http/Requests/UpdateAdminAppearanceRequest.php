@@ -32,6 +32,6 @@ class UpdateAdminAppearanceRequest extends FormRequest
 
     protected function getRedirectUrl(): string
     {
-        return route('admin.settings').'#appearance';
+        return route($this->user()->is_admin ? 'admin.settings' : 'user.settings').'#appearance';
     }
 }

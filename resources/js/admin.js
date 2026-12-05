@@ -1,5 +1,26 @@
 const themeForm = document.querySelector('[data-admin-theme-form]');
 
+document.querySelectorAll('[data-admin-password-toggle]').forEach((toggle) => {
+    const input = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!input || input.type !== 'password') {
+        return;
+    }
+    toggle.hidden = false;
+    const conceal = () => {
+        input.type = 'password';
+        toggle.setAttribute('aria-pressed', 'false');
+        toggle.setAttribute('aria-label', `Show ${toggle.dataset.passwordLabel}`);
+    };
+    toggle.addEventListener('click', () => {
+        const visible = input.type === 'password';
+        input.type = visible ? 'text' : 'password';
+        toggle.setAttribute('aria-pressed', String(visible));
+        toggle.setAttribute('aria-label', `${visible ? 'Hide' : 'Show'} ${toggle.dataset.passwordLabel}`);
+    });
+    input.form?.addEventListener('reset', conceal);
+    window.addEventListener('pagehide', conceal);
+});
+
 if (themeForm) {
     themeForm.addEventListener('change', (event) => {
         if (event.target.name === 'theme' && ['light', 'dark'].includes(event.target.value)) {
@@ -80,7 +101,7 @@ document.querySelectorAll('[data-admin-user-form]').forEach((form) => {
     };
 
     const validationMessage = (field) => {
-        const value = field.type === 'password' ? field.value : field.value.trim();
+        const value = field === password || field === confirmation ? field.value : field.value.trim();
         if (field.required && !value) {
             return requiredMessages[field.name] ?? 'This field is required.';
         }

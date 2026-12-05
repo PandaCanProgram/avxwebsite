@@ -14,6 +14,26 @@ class AdminUserManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_create_and_edit_forms_have_independent_password_visibility_buttons(): void
+    {
+        $admin = User::factory()->administrator()->create();
+        $member = User::factory()->create();
+        $this->actingAs($admin);
+        foreach ([route('admin.users.create'), route('admin.users.edit', $member)] as $url) {
+            $response = $this->get($url)->assertOk();
+            $document = new DOMDocument;
+            $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new DOMXPath($document);
+            $this->assertCount(2, $xpath->query('//button[@data-admin-password-toggle and @type="button"]'));
+            foreach (['user-password', 'user-password-confirmation'] as $id) {
+                $this->assertCount(1, $xpath->query('//button[@data-admin-password-toggle and @aria-controls="'.$id.'" and @aria-pressed="false"]'));
+                $input = $xpath->query('//input[@id="'.$id.'"]')->item(0);
+                $this->assertSame('password', $input->getAttribute('type'));
+                $this->assertSame('', $input->getAttribute('value'));
+            }
+        }
+    }
+
     protected function userDetails(array $overrides = []): array
     {
         return array_merge([
